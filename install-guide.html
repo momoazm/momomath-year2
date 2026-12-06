@@ -1,0 +1,433 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Add Momo Math to your home screen</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-font-smoothing: antialiased; }
+  html, body { width: 405px; height: 720px; overflow: hidden; }
+  body {
+    font-family: "Segoe UI", system-ui, Roboto, sans-serif;
+    background: linear-gradient(165deg, #14307e 0%, #1d4ed8 42%, #0ea5e9 78%, #38bdf8 100%);
+    color: #fff; position: relative;
+  }
+  .fade { opacity: 0; transition: opacity .45s ease, transform .45s ease; }
+  .fade.show { opacity: 1; transform: none; }
+
+  #head { position: absolute; top: 18px; left: 0; right: 0; text-align: center; z-index: 5; }
+  #title {
+    font-size: 31px; font-weight: 800; line-height: 1.14; letter-spacing: .4px;
+    text-shadow: 0 3px 14px rgba(0,0,0,.35); transform: translateY(-14px);
+  }
+  #title b { color: #fbbf24; }
+  #sub {
+    margin-top: 7px; font-size: 15.5px; font-weight: 600; color: #fde68a;
+    text-shadow: 0 2px 8px rgba(0,0,0,.35); transform: translateY(-10px);
+  }
+
+  #stagewrap { position: absolute; top: 126px; left: 0; right: 0; display: flex; flex-direction: column; align-items: center; z-index: 4; }
+
+  #badge {
+    height: 27px; padding: 0 15px; border-radius: 999px; display: flex; align-items: center; gap: 7px;
+    background: rgba(255,255,255,.16); border: 1.5px solid rgba(255,255,255,.5);
+    font-size: 13px; font-weight: 800; letter-spacing: 1.6px; margin-bottom: 10px;
+    transform: translateY(-12px) scale(.9); box-shadow: 0 4px 14px rgba(0,0,0,.25);
+  }
+  #badge.show { transform: none; }
+  #badge .dot { width: 9px; height: 9px; border-radius: 50%; background: #34d399; box-shadow: 0 0 7px #34d399; }
+  #badge.ios .dot { background: #60a5fa; box-shadow: 0 0 7px #60a5fa; }
+
+  #phone {
+    width: 300px; height: 464px; border-radius: 40px; background: #0a0f1c;
+    border: 4px solid #334155; padding: 12px; position: relative;
+    box-shadow: 0 22px 55px rgba(2,8,40,.55), inset 0 0 0 2px #0f172a;
+    transform: translateY(26px) scale(.92);
+  }
+  #phone.show { transform: none; }
+  #notch {
+    position: absolute; top: 15px; left: 50%; transform: translateX(-50%);
+    width: 58px; height: 7px; border-radius: 6px; background: #1e293b; z-index: 30;
+  }
+  #screen {
+    position: relative; width: 100%; height: 100%; border-radius: 28px;
+    overflow: hidden; background: #e2e8f0;
+  }
+  #app { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #fff; transition: opacity .3s ease; }
+  #app.hide { opacity: 0; pointer-events: none; }
+
+  #chromebar {
+    position: absolute; top: 0; left: 0; right: 0; height: 38px; z-index: 6;
+    background: #f8fafc; border-bottom: 1px solid #cbd5e1;
+    display: flex; align-items: center; gap: 7px; padding: 0 8px;
+    transform: translateY(-100%); transition: transform .3s ease;
+  }
+  #chromebar.show { transform: none; }
+  #chromebar .lock { font-size: 11px; color: #64748b; }
+  #chromebar .url { font-size: 12.5px; color: #334155; font-weight: 600; flex: 1; white-space: nowrap; overflow: hidden; }
+  #kebab {
+    font-size: 17px; font-weight: 900; color: #475569; letter-spacing: 1px;
+    width: 30px; height: 30px; display: flex; align-items: center; justify-content: center;
+    position: relative; border-radius: 50%;
+  }
+  #kebab.pulsing::after {
+    content: ""; position: absolute; inset: 2px; border-radius: 50%;
+    border: 3px solid #38bdf8; animation: ring 1s ease-out infinite;
+  }
+  @keyframes ring { 0% { transform: scale(.75); opacity: 1; } 100% { transform: scale(1.5); opacity: 0; } }
+
+  #menu {
+    position: absolute; top: 42px; right: 7px; width: 176px; z-index: 8;
+    background: #fff; border-radius: 12px; box-shadow: 0 14px 34px rgba(0,0,0,.32);
+    padding: 5px 0; transform-origin: top right;
+    transform: translateY(-10px) scale(.92); opacity: 0; transition: all .28s ease;
+  }
+  #menu.show { transform: none; opacity: 1; }
+  #menu .row {
+    font-size: 13px; color: #1e293b; padding: 7.5px 14px; font-weight: 500;
+    display: flex; align-items: center; gap: 9px;
+  }
+  #menu .row.hit { background: #e0f2fe; font-weight: 800; color: #0369a1; }
+  #menu .ico { width: 16px; text-align: center; opacity: .75; }
+
+  #dim { position: absolute; inset: 0; background: rgba(2,10,30,.5); opacity: 0; transition: opacity .3s ease; z-index: 9; }
+  #dim.show { opacity: 1; }
+
+  #sheet {
+    position: absolute; z-index: 10; left: 32px; right: 32px; top: 118px;
+    background: #fff; border-radius: 16px; padding: 16px 15px 12px;
+    box-shadow: 0 18px 44px rgba(0,0,0,.4);
+    transform: translateY(16px) scale(.94); opacity: 0; transition: all .3s ease;
+  }
+  #sheet.show { transform: none; opacity: 1; }
+  #sheet .hdr { display: flex; gap: 11px; align-items: center; }
+  #sheet img { width: 44px; height: 44px; border-radius: 11px; box-shadow: 0 3px 9px rgba(0,0,0,.25); }
+  #sheet .nm { font-size: 14.5px; font-weight: 800; color: #0f172a; }
+  #sheet .hint { font-size: 11.5px; color: #64748b; margin-top: 2px; }
+  #sheet .acts { display: flex; justify-content: flex-end; gap: 6px; margin-top: 14px; border-top: 1px solid #e2e8f0; padding-top: 9px; }
+  #sheet .btn { font-size: 14px; font-weight: 800; padding: 7px 16px; border-radius: 9px; }
+  #sheet .btn.can { color: #64748b; }
+  #sheet .btn.add { color: #2563eb; background: #eff6ff; }
+
+  #safaribar {
+    position: absolute; left: 0; right: 0; bottom: 0; height: 48px; z-index: 6;
+    background: rgba(248,250,252,.94); border-top: 1px solid #cbd5e1;
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+    transform: translateY(110%); transition: transform .3s ease;
+  }
+  #safaribar.show { transform: none; }
+  #safaribar .pill {
+    flex: 1; height: 30px; background: #e2e8f0; border-radius: 999px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 600; color: #475569;
+  }
+  #sharebtn {
+    width: 34px; height: 34px; display: flex; align-items: center; justify-content: center;
+    position: relative; color: #2563eb;
+  }
+  #sharebtn.pulsing::after {
+    content: ""; position: absolute; inset: 1px; border-radius: 50%;
+    border: 3px solid #38bdf8; animation: ring 1s ease-out infinite;
+  }
+  #sharebtn svg { width: 19px; height: 19px; }
+
+  #sharesheet {
+    position: absolute; left: 0; right: 0; bottom: 0; z-index: 10;
+    background: #f1f5f9; border-radius: 18px 18px 0 0; padding: 8px 0 14px;
+    box-shadow: 0 -14px 40px rgba(0,0,0,.3);
+    transform: translateY(110%); transition: transform .34s cubic-bezier(.2,.9,.3,1);
+  }
+  #sharesheet.show { transform: none; }
+  #sharesheet .grab { width: 40px; height: 5px; border-radius: 3px; background: #cbd5e1; margin: 3px auto 9px; }
+  #sharesheet .srow {
+    display: flex; align-items: center; gap: 12px; padding: 11px 18px;
+    font-size: 14px; color: #0f172a; background: #fff; margin: 0 10px 6px; border-radius: 11px; font-weight: 600;
+  }
+  #sharesheet .srow .sico {
+    width: 30px; height: 30px; border-radius: 8px; background: #e2e8f0;
+    display: flex; align-items: center; justify-content: center; font-size: 15px;
+  }
+  #sharesheet .srow.hit { background: #dbeafe; color: #1d4ed8; font-weight: 800; box-shadow: 0 0 0 2px #93c5fd inset; }
+  #sharesheet .srow.hit .sico { background: #bfdbfe; }
+
+  #iosconfirm {
+    position: absolute; left: 0; right: 0; bottom: 0; z-index: 11;
+    background: #fff; border-radius: 18px 18px 0 0;
+    transform: translateY(110%); transition: transform .34s cubic-bezier(.2,.9,.3,1);
+    box-shadow: 0 -14px 40px rgba(0,0,0,.3);
+  }
+  #iosconfirm.show { transform: none; }
+  #iosconfirm .bar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 16px; border-bottom: 1px solid #e2e8f0;
+  }
+  #iosconfirm .bar .t { font-size: 14.5px; font-weight: 800; color: #0f172a; }
+  #iosconfirm .bar .btn { font-size: 15px; font-weight: 700; color: #2563eb; }
+  #iosconfirm .body { display: flex; gap: 12px; align-items: center; padding: 15px 16px 20px; }
+  #iosconfirm img { width: 46px; height: 46px; border-radius: 11px; box-shadow: 0 3px 9px rgba(0,0,0,.25); }
+  #iosconfirm .nm { font-size: 15px; font-weight: 800; color: #0f172a; }
+  #iosconfirm .hint { font-size: 12px; color: #64748b; margin-top: 2px; }
+
+  #home {
+    position: absolute; inset: 0; z-index: 7; opacity: 0; pointer-events: none;
+    background:
+      radial-gradient(120% 90% at 20% 12%, rgba(255,255,255,.20), transparent 55%),
+      linear-gradient(155deg, #3b2f8f 0%, #7c3aed 48%, #db2777 100%);
+    transition: opacity .32s ease;
+  }
+  #home.show { opacity: 1; }
+  #homewall { position: absolute; inset: 0; padding: 34px 15px 15px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 17px 13px; align-content: start; }
+  .hicon { display: flex; flex-direction: column; align-items: center; gap: 5px; }
+  .hicon .sq {
+    width: 48px; height: 48px; border-radius: 13px; opacity: .82;
+    box-shadow: 0 4px 10px rgba(0,0,0,.22); display: flex; align-items: center; justify-content: center;
+    font-size: 21px; background: rgba(255,255,255,.24);
+  }
+  .hicon .lb { font-size: 8.5px; color: rgba(255,255,255,.85); font-weight: 600; }
+  .hicon.ours .sq { background: #fff; opacity: 1; padding: 5px; }
+  .hicon.ours .sq img { width: 100%; height: 100%; border-radius: 9px; display: block; }
+  .hicon.ours .lb { color: #fff; font-weight: 800; text-shadow: 0 1px 4px rgba(0,0,0,.5); }
+  .hicon.ours .sq { position: relative; }
+  .hicon.drop { opacity: 0; }
+  .hicon.drop.go { animation: dropIn .78s cubic-bezier(.3,1.45,.55,1) forwards; }
+  @keyframes dropIn {
+    0% { opacity: 0; transform: translateY(-300px) scale(.6); }
+    45% { opacity: 1; transform: translateY(0) scale(1.1); }
+    65% { transform: translateY(-16px) scale(1); }
+    85% { transform: translateY(0) scale(1.04); }
+    100% { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  .hicon.drop.go .sq { animation: glow 1.6s ease .8s 2; }
+  @keyframes glow { 0%,100% { box-shadow: 0 4px 10px rgba(0,0,0,.22); } 50% { box-shadow: 0 0 0 5px rgba(255,255,255,.55), 0 4px 14px rgba(0,0,0,.3); } }
+
+  #tap {
+    position: absolute; z-index: 20; width: 40px; height: 40px; margin: -20px 0 0 -20px;
+    border-radius: 50%; background: rgba(255,255,255,.55); border: 3px solid rgba(255,255,255,.95);
+    opacity: 0; pointer-events: none; left: 0; top: 0;
+  }
+  #tap.fire { animation: tapfire .62s ease-out; }
+  @keyframes tapfire {
+    0% { opacity: 0; transform: scale(.45); }
+    25% { opacity: 1; transform: scale(1); }
+    100% { opacity: 0; transform: scale(1.7); }
+  }
+
+  #stepwrap { margin-top: 14px; width: 330px; min-height: 46px; display: flex; align-items: center; justify-content: center; }
+  #step {
+    background: rgba(255,255,255,.15); border: 1.5px solid rgba(255,255,255,.4);
+    border-radius: 999px; padding: 9px 20px; font-size: 16.5px; font-weight: 800;
+    letter-spacing: .2px; text-align: center; box-shadow: 0 6px 18px rgba(0,0,0,.22);
+    opacity: 0; transform: translateY(8px); transition: all .3s ease; max-width: 330px;
+  }
+  #step.show { opacity: 1; transform: none; }
+  #step.good { background: rgba(16,185,129,.34); border-color: rgba(167,243,208,.85); color: #ecfdf5; }
+
+  #finale {
+    position: absolute; inset: 0; z-index: 40; display: flex; flex-direction: column;
+    align-items: center; justify-content: flex-start; padding-top: 44px; gap: 10px; text-align: center;
+    background: linear-gradient(170deg, rgba(10,25,80,.94), rgba(14,116,144,.94));
+    opacity: 0; transform: scale(1.04); transition: all .45s ease; pointer-events: none;
+  }
+  #finale.show { opacity: 1; transform: none; }
+  #finale .tick {
+    width: 92px; height: 92px; border-radius: 50%; background: #10b981;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 52px; font-weight: 900; color: #fff;
+    box-shadow: 0 0 0 10px rgba(16,185,129,.28), 0 14px 34px rgba(0,0,0,.4);
+    animation: pop .5s cubic-bezier(.3,1.5,.5,1);
+  }
+  @keyframes pop { 0% { transform: scale(.4); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+  #finale h2 { font-size: 28px; font-weight: 900; line-height: 1.18; text-shadow: 0 3px 12px rgba(0,0,0,.4); }
+  #finale h2 b { color: #fbbf24; }
+  #finale p { font-size: 16px; font-weight: 700; color: #cbeafe; }
+  #finale .chips { display: flex; gap: 9px; margin-top: 4px; }
+  #finale .chip {
+    font-size: 13px; font-weight: 800; letter-spacing: 1px; padding: 7px 14px;
+    border-radius: 999px; background: rgba(255,255,255,.16); border: 1.5px solid rgba(255,255,255,.5);
+  }
+</style>
+</head>
+<body>
+  <div id="head">
+    <div id="title" class="fade">Add Momo Math to<br><b>your home screen</b></div>
+    <div id="sub" class="fade">A web app for Android &amp; iPhone — no app store needed</div>
+  </div>
+
+  <div id="stagewrap">
+    <div id="badge" class="fade"><span class="dot"></span><span id="badgetxt">ANDROID · CHROME</span></div>
+
+    <div id="phone">
+      <div id="notch"></div>
+      <div id="screen">
+        <iframe id="app" src="./" title="Momo Math"></iframe>
+
+        <div id="chromebar">
+          <span class="lock">🔒</span>
+          <span class="url">momoazm.github.io/momomath-year2</span>
+          <span id="kebab">⋮</span>
+        </div>
+
+        <div id="menu">
+          <div class="row"><span class="ico">＋</span>New tab</div>
+          <div class="row"><span class="ico">🕘</span>History</div>
+          <div class="row"><span class="ico">⬇</span>Downloads</div>
+          <div class="row"><span class="ico">🔖</span>Bookmarks</div>
+          <div class="row"><span class="ico">🔄</span>Recent tabs</div>
+          <div class="row hit" id="menuhit"><span class="ico">📱</span>Add to home screen</div>
+          <div class="row"><span class="ico">⚙</span>Settings</div>
+          <div class="row"><span class="ico">❓</span>Help</div>
+        </div>
+
+        <div id="dim"></div>
+
+        <div id="sheet">
+          <div class="hdr">
+            <img src="icon-512.png" alt="">
+            <div>
+              <div class="nm">Momo Math</div>
+              <div class="hint">momoazm.github.io</div>
+            </div>
+          </div>
+          <div class="acts">
+            <div class="btn can">Cancel</div>
+            <div class="btn add" id="sheetadd">Add</div>
+          </div>
+        </div>
+
+        <div id="safaribar">
+          <div class="pill">🔒 momomath</div>
+          <div id="sharebtn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 3v13"></path><path d="M7 8l5-5 5 5"></path>
+              <path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"></path>
+            </svg>
+          </div>
+        </div>
+
+        <div id="sharesheet">
+          <div class="grab"></div>
+          <div class="srow"><span class="sico">📡</span>AirDrop</div>
+          <div class="srow"><span class="sico">✉️</span>Messages</div>
+          <div class="srow"><span class="sico">⭐</span>Add Bookmark</div>
+          <div class="srow hit" id="sharehit"><span class="sico">➕</span>Add to Home Screen</div>
+        </div>
+
+        <div id="iosconfirm">
+          <div class="bar">
+            <span class="btn">Cancel</span>
+            <span class="t">Add to Home Screen</span>
+            <span class="btn" id="iosadd">Add</span>
+          </div>
+          <div class="body">
+            <img src="icon-512.png" alt="">
+            <div>
+              <div class="nm">Momo Math</div>
+              <div class="hint">momoazm.github.io</div>
+            </div>
+          </div>
+        </div>
+
+        <div id="home">
+          <div id="homewall">
+            <div class="hicon ours drop" id="ouricon"><div class="sq"><img src="icon-512.png" alt=""></div><div class="lb">Momo Math</div></div>
+            <div class="hicon"><div class="sq" style="background:#22c55e">📷</div><div class="lb">Camera</div></div>
+            <div class="hicon"><div class="sq" style="background:#3b82f6">🌐</div><div class="lb">Browser</div></div>
+            <div class="hicon"><div class="sq" style="background:#f59e0b">📆</div><div class="lb">Calendar</div></div>
+            <div class="hicon"><div class="sq" style="background:#ef4444">🎵</div><div class="lb">Music</div></div>
+            <div class="hicon"><div class="sq" style="background:#8b5cf6">🗺</div><div class="lb">Maps</div></div>
+            <div class="hicon"><div class="sq" style="background:#06b6d4">🧮</div><div class="lb">Calc</div></div>
+            <div class="hicon"><div class="sq" style="background:#ec4899">💌</div><div class="lb">Mail</div></div>
+            <div class="hicon"><div class="sq" style="background:#64748b">⚙</div><div class="lb">Settings</div></div>
+            <div class="hicon"><div class="sq" style="background:#14b8a6">🎧</div><div class="lb">Podcasts</div></div>
+            <div class="hicon"><div class="sq" style="background:#f97316">🎮</div><div class="lb">Games</div></div>
+            <div class="hicon"><div class="sq" style="background:#6366f1">📁</div><div class="lb">Files</div></div>
+          </div>
+        </div>
+
+        <div id="tap"></div>
+      </div>
+    </div>
+
+    <div id="stepwrap"><div id="step"></div></div>
+  </div>
+
+  <div id="finale">
+    <div class="tick">✓</div>
+    <h2>Ready on <b>both</b> phones</h2>
+    <p>Opens like a real app — full screen, saves progress.</p>
+    <div class="chips"><span class="chip">ANDROID</span><span class="chip">iPHONE</span></div>
+  </div>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const at = (t, fn) => setTimeout(fn, t * 1000);
+  const show = (el) => el.classList.add("show");
+  const hide = (el) => el.classList.remove("show");
+
+  function setStep(txt, good) {
+    const s = $("step");
+    s.classList.remove("show");
+    setTimeout(() => {
+      s.textContent = txt;
+      s.classList.toggle("good", !!good);
+      s.classList.add("show");
+    }, 180);
+  }
+  function tap(el) {
+    const scr = $("screen").getBoundingClientRect();
+    const r = el.getBoundingClientRect();
+    const t = $("tap");
+    t.style.left = (r.left - scr.left + r.width / 2) + "px";
+    t.style.top = (r.top - scr.top + r.height / 2) + "px";
+    t.classList.remove("fire");
+    void t.offsetWidth;
+    t.classList.add("fire");
+  }
+  function dropIcon() {
+    const i = $("ouricon");
+    i.classList.remove("go");
+    void i.offsetWidth;
+    i.classList.add("go");
+  }
+
+  at(0.4, () => show($("title")));
+  at(0.9, () => show($("sub")));
+  at(2.8, () => show($("phone")));
+
+  at(4.0, () => show($("badge")));
+  at(4.2, () => { show($("chromebar")); $("kebab").classList.add("pulsing"); setStep("Open in Chrome — tap the ⋮ menu"); });
+  at(5.5, () => tap($("kebab")));
+  at(6.3, () => { show($("menu")); setStep("Choose “Add to home screen”"); });
+  at(7.7, () => tap($("menuhit")));
+  at(8.7, () => { hide($("menu")); $("kebab").classList.remove("pulsing"); show($("dim")); show($("sheet")); setStep("Confirm — tap “Add”"); });
+  at(9.9, () => tap($("sheetadd")));
+  at(11.0, () => {
+    hide($("dim")); hide($("sheet")); hide($("chromebar")); hide($("badge"));
+    $("app").classList.add("hide"); show($("home")); dropIcon();
+    setStep("Installed! It’s on the home screen", true);
+  });
+  at(13.6, () => setStep("Now the same on iPhone"));
+
+  at(14.4, () => {
+    hide($("home")); $("ouricon").classList.remove("go");
+    $("app").classList.remove("hide");
+    show($("badge")); $("badge").classList.add("ios"); $("badgetxt").textContent = "iPHONE · SAFARI";
+    show($("safaribar")); $("sharebtn").classList.add("pulsing");
+    setStep("Open in Safari — tap Share");
+  });
+  at(16.3, () => tap($("sharebtn")));
+  at(17.5, () => { show($("sharesheet")); setStep("Pick “Add to Home Screen”"); });
+  at(18.9, () => tap($("sharehit")));
+  at(20.0, () => { hide($("sharesheet")); $("sharebtn").classList.remove("pulsing"); show($("iosconfirm")); setStep("Tap “Add”"); });
+  at(21.1, () => tap($("iosadd")));
+  at(22.2, () => {
+    hide($("iosconfirm")); hide($("safaribar")); hide($("badge"));
+    $("app").classList.add("hide"); show($("home")); dropIcon();
+    setStep("Installed on iPhone too!", true);
+  });
+  at(24.9, () => { hide($("step")); show($("finale")); });
+})();
+</script>
+</body>
+</html>
